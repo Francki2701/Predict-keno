@@ -3,83 +3,72 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KENO ROBOT - DEMO</title>
+<title>KENO ANALYSE - DEMO</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:#000;color:#fff;padding:12px;padding-bottom:30px}
+body{background:#000;color:#fff;padding:12px}
 .demo{background:#ffcc00;color:#000;text-align:center;font-weight:800;padding:8px;border-radius:8px;font-size:12px}
-.top{text-align:center;margin:12px 0}
-.top b{color:#ff2d55;font-size:22px}
-.top span{display:block;color:#888;font-size:12px}
-.gains{background:#1a0505;border:1px solid #333;padding:12px;border-radius:10px;display:flex;justify-content:space-between;font-size:14px}
+.top{text-align:center;margin:12px 0}.top b{color:#ff2d55;font-size:22px}.top span{display:block;color:#888;font-size:12px}
+.box{background:#111;border:1px solid #333;padding:12px;border-radius:12px;margin:10px 0;font-size:13px;line-height:1.6}
+.box b{color:#ffcc00}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0;background:linear-gradient(#ff6600,#cc0000);padding:8px;border-radius:12px}
-.num{background:#ffe680;color:#333;font-weight:900;font-size:19px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer}
-.num.on{background:#ff2d55;color:#fff;box-shadow:0 0 12px #ff2d55;transform:scale(1.05)}
-.controls{display:flex;gap:8px;align-items:center}
-.mise{display:flex;background:#222;border-radius:8px;overflow:hidden}
-.mise button{background:#222;color:#fff;border:0;padding:12px 14px;font-size:18px}
-.mise input{width:60px;background:#111;color:#fff;border:0;text-align:center;font-weight:800}
+.num{background:#ffe680;color:#333;font-weight:900;font-size:19px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px}
+.num.on{background:#ff2d55;color:#fff;box-shadow:0 0 12px #ff2d55;transform:scale(1.08)}
+.num.hot{border:3px solid #00e676}
+.controls{display:flex;gap:8px}
 .btn{flex:1;border:0;padding:14px;border-radius:8px;font-weight:800}
-.flash{background:#ffcc00}
-.eff{background:#fff}
-.jouer{width:100%;background:#888;color:#fff;border:0;padding:16px;border-radius:10px;font-size:20px;font-weight:900;margin-top:10px}
-.jouer.on{background:#00c853}
-#result{background:#111;padding:12px;border-radius:10px;margin-top:12px;font-size:14px;line-height:1.6;min-height:60px}
-#result b{color:#ffcc00}
+.analyse{background:#7b2fff;color:#fff}
+.flash{background:#ffcc00}.eff{background:#fff}
+.jouer{width:100%;background:#00c853;color:#fff;border:0;padding:16px;border-radius:10px;font-size:19px;font-weight:900;margin-top:10px}
+textarea{width:100%;background:#111;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px;font-size:13px}
 </style>
 </head>
 <body>
-<div class="demo">⚠️ DÉMO - NUMÉROS AU HASARD - NE PRÉDIT PAS LE KENO</div>
-<div class="top"><b>KENO ROBOT</b><span>VOANJOBORY - Choix aléatoire 1 à 40</span></div>
-<div class="gains"><span>GAINS MAX* : <b id="gains">0 MGA</b></span><span>Choisis : <b id="count">0</b>/10</span></div>
+<div class="demo">⚠️ DÉMO - ANALYSE STATISTIQUE - NE PRÉDIT PAS LE KENO</div>
+<div class="top"><b>KENO ROBOT ANALYSE</b><span>Il te dit quoi cocher d'après l'historique</span></div>
+
+<div class="box">
+<b>1. Mets les derniers tirages :</b><br>
+Écris les numéros sortis, séparés par une virgule. Exemple : 5,12,18,22,31...
+<textarea id="hist" rows="3" placeholder="Ex: 5,12,18,22,31,7,14,19,25,33, 2,8,15,21,27,35...">5,12,18,22,31,7,14,19,25,33,2,8,15,21,27,35,4,11,18,24,30,6,13,20,28,36,9,17,23,29,38</textarea>
+</div>
 
 <div class="grid" id="grid"></div>
 
 <div class="controls">
-<div class="mise"><button onclick="changeMise(-1000)">-</button><input id="mise" value="1000" readonly><button onclick="changeMise(1000)">+</button></div>
-<button class="btn flash" onclick="flash()">Flash ⚡</button>
-<button class="btn eff" onclick="effacer()">Effacer 🧹</button>
+<button class="btn analyse" onclick="analyser()">🔍 ANALYSER & COCHER</button>
+<button class="btn eff" onclick="effacer()">Effacer</button>
 </div>
 
-<button class="jouer" id="jouerBtn" onclick="jouer()">JOUER (DÉMO)</button>
-<div id="result">👆 Touche Flash pour choisir 10 numéros au hasard.<br>Puis touche JOUER pour simuler un tirage.</div>
+<div class="box" id="result">👆 Touche <b>ANALYSER & COCHER</b><br>Le robot va te cocher 10 numéros en rouge et t'expliquer pourquoi.</div>
+<button class="jouer" onclick="alert('Coche ces numéros dans ton vrai jeu Bet261 si tu veux. Mise 1000 MGA.')">✅ J'AI COCHÉ DANS BET261</button>
 
 <script>
-let grid=document.getElementById('grid');
-let sel=[];
-for(let i=1;i<=40;i++){
-  let d=document.createElement('div'); d.className='num'; d.innerText=i;
-  d.onclick=()=>toggle(i,d); grid.appendChild(d);
-}
-function toggle(n,el){
-  if(sel.includes(n)){sel=sel.filter(x=>x!=n); el.classList.remove('on')}
-  else if(sel.length<10){sel.push(n); el.classList.add('on')}
-  update();
-}
-function update(){
-  document.getElementById('count').innerText=sel.length;
-  document.getElementById('gains').innerText=(sel.length*1000)+" MGA";
-  document.getElementById('jouerBtn').classList.toggle('on',sel.length>0);
-}
-function flash(){
-  effacer();
-  while(sel.length<10){
-    let n=Math.floor(Math.random()*40)+1;
-    if(!sel.includes(n)){sel.push(n); grid.children[n-1].classList.add('on');}
-  }
-  update();
-  document.getElementById('result').innerHTML="⚡ <b>Flash :</b> "+sel.sort((a,b)=>a-b).join(" - ")+"<br>Touche JOUER pour simuler.";
-}
-function effacer(){sel=[]; [...grid.children].forEach(c=>c.classList.remove('on')); update();}
-function changeMise(v){
-  let m=document.getElementById('mise'); let nv=parseInt(m.value)+v; if(nv<500)nv=500; if(nv>100000)nv=100000; m.value=nv;
-}
-function jouer(){
-  if(sel.length==0){alert("Choisis d'abord des numéros ou touche Flash");return;}
-  let tirage=[];
-  while(tirage.length<10){let n=Math.floor(Math.random()*40)+1; if(!tirage.includes(n)) tirage.push(n);}
-  let bons=sel.filter(n=>tirage.includes(n));
-  document.getElementById('result').innerHTML="<b>Tes numéros :</b> "+sel.sort((a,b)=>a-b).join(" - ")+"<br><b>Tirage démo :</b> "+tirage.sort((a,b)=>a-b).join(" - ")+"<br><b>Tu as trouvé :</b> "+bons.length+" / 10 - "+bons.join(", ")+"<br>⚠️ C'est juste un tirage au hasard pour t'entraîner.";
+let grid=document.getElementById('grid'); let sel=[];
+for(let i=1;i<=40;i++){let d=document.createElement('div');d.className='num';d.innerText=i;grid.appendChild(d);}
+function effacer(){sel=[];[...grid.children].forEach(c=>c.classList.remove('on'));document.getElementById('result').innerHTML="Effacé. Retouche ANALYSER.";}
+function analyser(){
+  let txt=document.getElementById('hist').value;
+  let nums=txt.split(/[ ,;]+/).map(x=>parseInt(x)).filter(x=>x>=1&&x<=40);
+  if(nums.length<10){alert("Mets au moins 10 numéros dans l'historique");return;}
+  // Compte fréquence
+  let freq={}; for(let i=1;i<=40;i++) freq[i]=0;
+  nums.forEach(n=>freq[n]++);
+  // Score : fréquence + bonus si pas sorti depuis longtemps (pour l'exemple)
+  let scored=[];
+  for(let i=1;i<=40;i++){ let lastSeen=nums.lastIndexOf(i); let retard= lastSeen==-1? 50 : (nums.length-1-lastSeen); scored.push({n:i, f:freq[i], retard:retard, score: freq[i]*2 + retard*0.3}); }
+  scored.sort((a,b)=>b.score-a.score);
+  sel=scored.slice(0,10).map(x=>x.n).sort((a,b)=>a-b);
+  [...grid.children].forEach(c=>c.classList.remove('on'));
+  sel.forEach(n=>grid.children[n-1].classList.add('on'));
+  let chauds=scored.slice(0,5).map(x=>x.n).join(", ");
+  let froids=scored.slice(-3).map(x=>x.n).join(", ");
+  document.getElementById('result').innerHTML=
+  "<b>✅ LE ROBOT TE DIT DE COCHER :</b><br><span style='font-size:20px;color:#ff2d55;font-weight:900'>"+sel.join(" - ")+"</span><br><br>"+
+  "📊 <b>Analyse :</b> J'ai compté "+nums.length+" numéros.<br>"+
+  "🔥 <b>Chauds (sortis souvent) :</b> "+chauds+"<br>"+
+  "❄️ <b>En retard (pas sortis depuis longtemps) :</b> "+froids+"<br><br>"+
+  "⚠️ C'est une statistique, pas une prédiction. Le prochain tirage reste au hasard.";
 }
 </script>
 </body>
