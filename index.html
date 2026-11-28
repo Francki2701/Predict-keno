@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>V8 NOM EQUIPE - BAMM</title>
+<title>V8.1 NOM AU-DESSUS - BAMM</title>
 <style>
 body{background:#000;color:#fff;font-family:Arial;text-align:center;padding:15px}
 h1{background:#ffcc00;color:#000;padding:15px;border-radius:12px;font-size:20px}
@@ -19,8 +19,8 @@ input.txt{display:block;width:100%;padding:15px;border-radius:8px;background:#ff
 </style>
 </head>
 <body>
-<h1>⚡ V8 NOM EQUIPE - BAMM</h1>
-<p>Nom d'équipe + cote + %</p>
+<h1>⚡ V8.1 NOM AU-DESSUS - BAMM</h1>
+<p>Nom = ligne juste au-dessus de la cote</p>
 <input class="txt" id="key" value="K8118713419532488957">
 <label for="f">📷 CHOISIR LA CAPTURE</label>
 <input type="file" id="f" accept="image/*" onchange="load(this)">
@@ -33,41 +33,47 @@ function load(i){ file=i.files[0]; let im=document.getElementById('img'); im.src
 async function go(){
   let key=document.getElementById('key').value.trim();
   if(!file){ alert("Choisis ta capture !"); return; }
-  document.getElementById('r').innerHTML="<div class='box'>⏳ Je lis les noms + les cotes...</div>";
+  document.getElementById('r').innerHTML="<div class='box'>⏳ Je cherche les noms au-dessus...</div>";
   let fd=new FormData();
   fd.append('file',file); fd.append('apikey',key); fd.append('language','eng');
   fd.append('isOverlayRequired','true'); fd.append('scale','true'); fd.append('OCREngine','2');
   try{
     let res=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});
     let data=await res.json();
-    let result=data.ParsedResults?.[0];
-    let lines=result?.TextOverlay?.Lines||[];
-    // On reconstruit chaque ligne : texte + cotes dans la ligne
+    let lines=(data.ParsedResults?.[0]?.TextOverlay?.Lines||[]).map(l=>{
+      let txt=l.Words.map(w=>w.WordText).join(' ');
+      return {txt, top:l.MinTop, left:l.Words[0]?.Left||0};
+    }).sort((a,b)=>a.top-b.top);
+
     let rows=[];
-    lines.forEach(l=>{
-      let words=l.Words.map(w=>w.WordText);
-      let txtLine=words.join(' ');
-      let cotesInLine=(txtLine.match(/\d+[\,\.]\d{1,2}/g)||[]).map(x=>parseFloat(x.replace(',','.'))).filter(x=>x>=1.01&&x<=50);
-      if(cotesInLine.length>0){
-        // Nom = tout ce qui n'est pas un chiffre
-        let nom=txtLine.replace(/\d+[\,\.]\d{1,2}/g,'').replace(/[^A-Za-zÀ-ÿ .\-]/g,'').trim();
-        cotesInLine.forEach(c=>{ rows.push({cote:c, nom:nom, y:l.MinTop}); });
+    lines.forEach((line, idx)=>{
+      let cotes=(line.txt.match(/\d+[\,\.]\d{1,2}/g)||[]).map(x=>parseFloat(x.replace(',','.'))).filter(x=>x>=1.01&&x<=50);
+      if(cotes.length>0){
+        // Cherche le nom : 1 ou 2 lignes au-dessus, qui a des lettres et pas de cote
+        let nom="";
+        for(let j=idx-1; j>=Math.max(0, idx-3); j--){
+          let t=lines[j].txt.replace(/\d+[\,\.]\d{1,2}/g,'').replace(/[^A-Za-zÀ-ÿ .\-]/g,' ').trim();
+          // On enlève les mots parasites de Bet261
+          t=t.replace(/Dimanche|Lundi|Samedi|Vendredi|Jeudi|Mercredi|Mardi|Heure|BET|BET261|Football|Premier League/gi,'').trim();
+          if(t.length>=3 && /[A-Za-z]{3,}/.test(t)){ nom=t; break; }
+        }
+        // Si pas de nom au-dessus, cherche sur la même ligne
+        if(!nom){
+          nom=line.txt.replace(/\d+[\,\.]\d{1,2}/g,'').replace(/[^A-Za-zÀ-ÿ .\-]/g,' ').trim();
+        }
+        cotes.forEach(c=> rows.push({cote:c, nom:nom}));
       }
     });
-    // On garde les 3 plus grosses cotes, sans doublon
+
     let seen=new Set(); let top=[];
-    rows.sort((a,b)=>b.cote-a.cote).forEach(r=>{
-      if(!seen.has(r.cote)){ seen.add(r.cote); top.push(r); }
-    });
+    rows.sort((a,b)=>b.cote-a.cote).forEach(r=>{ if(!seen.has(r.cote)){ seen.add(r.cote); top.push(r); } });
     top=top.slice(0,3);
-    if(top.length==0){ document.getElementById('r').innerHTML="<div class='box'>❌ Rien trouvé. Essaie une capture plus nette.</div>"; return; }
+    if(top.length==0){ document.getElementById('r').innerHTML="<div class='box'>❌ Rien trouvé.</div>"; return; }
     let comb=top.reduce((a,b)=>a*b.cote,1);
-    let html="<div class='box'><b>🎯 BAMM V8 - AVEC NOM D'ÉQUIPE :</b><br><br>";
+    let html="<div class='box'><b>🎯 BAMM V8.1 - AVEC NOM :</b><br><br>";
     top.forEach((r,i)=>{
       let p=(100/r.cote);
-      let nomAffiche=r.nom ? r.nom : "Équipe ?";
-      // On nettoie le nom : max 25 lettres
-      if(nomAffiche.length>28) nomAffiche=nomAffiche.slice(0,28);
+      let nomAffiche=r.nom ? r.nom.slice(0,30) : "Équipe ?";
       html+=`${i+1}. <span class='team'>${nomAffiche}</span><br><span class='cote'>@ ${r.cote.toString().replace('.',',')}</span> - <span class='pct'>${p.toFixed(1).replace('.',',')}% de chance</span><br>🔥 RISQUÉ - Grosse cote<br><br>`;
     });
     html+=`<b>💰 COMBINÉE : x${comb.toFixed(2)}</b><br>👉 ${(100/comb).toFixed(3).replace('.',',')}% pour les 3 ensemble<br>Mise 5000 = <b>${Math.round(5000*comb)} MGA</b></div>`;
