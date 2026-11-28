@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>V5 ANTI-VERT - BAMM</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<title>V6 OCR.SPACE - BAMM</title>
 <style>
 body{background:#000;color:#fff;font-family:Arial;text-align:center;padding:15px}
 h1{background:#ffcc00;color:#000;padding:15px;border-radius:12px;font-size:20px}
@@ -14,60 +13,46 @@ button{background:#00c853;color:#fff;border:0;width:100%;padding:20px;border-rad
 img{width:100%;border-radius:10px;margin:10px 0}
 .box{background:#111;border:2px solid #ffcc00;border-radius:12px;padding:15px;margin:10px 0;text-align:left;line-height:1.6}
 .cote{color:#ffcc00;font-size:26px;font-weight:900}
+input.txt{width:100%;padding:12px;border-radius:8px;background:#222;color:#fff;border:1px solid #ffcc00;margin:10px 0;text-align:center}
 </style>
 </head>
 <body>
-<h1>⚡ V5 ANTI-VERT - BAMM</h1>
-<p>1. Capture &nbsp; 2. BAMM</p>
+<h1>⚡ V6 OCR.SPACE - BAMM</h1>
+<p>Comme l'autre robot, lecture par ocr.space</p>
+<input class="txt" id="key" placeholder="Colle ta clé ocr.space ici" value="TA_CLE_ICI">
 <label for="f">📷 CHOISIR LA CAPTURE</label>
 <input type="file" id="f" accept="image/*" onchange="load(this)">
 <img id="img" style="display:none">
-<canvas id="cv" style="display:none"></canvas>
 <button onclick="go()">💥 BAMM - ANALYSER</button>
 <div id="r"></div>
 <script>
-let url="";
-function load(i){ url=URL.createObjectURL(i.files[0]); let im=document.getElementById('img'); im.src=url; im.style.display='block'; }
-
-function antiVert(){
-  return new Promise((res)=>{
-    let im=document.getElementById('img');
-    let c=document.getElementById('cv');
-    let ctx=c.getContext('2d');
-    c.width=im.naturalWidth*2; c.height=im.naturalHeight*2;
-    ctx.drawImage(im,0,0,c.width,c.height);
-    let d=ctx.getImageData(0,0,c.width,c.height);
-    for(let i=0;i<d.data.length;i+=4){
-      let R=d.data[i], G=d.data[i+1], B=d.data[i+2];
-      // Si c'est vert (bouton Bet261) -> on met blanc
-      // Si c'est blanc (chiffre) -> on met noir
-      // Sinon -> blanc
-      let isVert = G > R+20 && G > B+10 && G > 70;
-      let isBlanc = R>180 && G>180 && B>180;
-      if(isVert){ d.data[i]=255; d.data[i+1]=255; d.data[i+2]=255; }
-      else if(isBlanc){ d.data[i]=0; d.data[i+1]=0; d.data[i+2]=0; }
-      else { d.data[i]=255; d.data[i+1]=255; d.data[i+2]=255; }
-      d.data[i+3]=255;
-    }
-    ctx.putImageData(d,0,0);
-    res(c.toDataURL());
-  });
-}
-
+let file=null;
+function load(i){ file=i.files[0]; let im=document.getElementById('img'); im.src=URL.createObjectURL(file); im.style.display='block'; }
 async function go(){
-  if(!url){ alert("Choisis d'abord ta capture !"); return; }
-  document.getElementById('r').innerHTML="<div class='box'>⏳ J'enlève le vert... je lis...</div>";
-  let propre=await antiVert();
-  let r=await Tesseract.recognize(propre,'eng',{tessedit_char_whitelist:'0123456789,.', psm:'6'});
-  let txt=r.data.text;
-  let m=txt.match(/\d+[\,\.]\d{1,2}/g)||[];
-  let cotes=[...new Set(m.map(x=>parseFloat(x.replace(',','.'))))].filter(x=>x>=3.5&&x<=50).sort((a,b)=>b-a).slice(0,3);
-  if(cotes.length==0){ document.getElementById('r').innerHTML="<div class='box'>❌ V5 a encore raté.<br>Texte lu : "+txt.slice(0,200)+"<br><br>On arrête GitHub, on passe en BAMM WhatsApp.</div>"; return; }
-  let comb=cotes.reduce((a,b)=>a*b,1);
-  let html="<div class='box'><b>🎯 BAMM V5 - TES 3 GROSSES COTES :</b><br><br>";
-  cotes.forEach((c,i)=>{ html+=`${i+1}. <span class='cote'>@ ${c.toString().replace('.',',')}</span> - ${Math.round(100/c)}% de chance<br>`; });
-  html+=`<br><b>💰 COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 = <b>${Math.round(5000*comb)} MGA</b></div>`;
-  document.getElementById('r').innerHTML=html;
+  let key=document.getElementById('key').value.trim();
+  if(!file){ alert("Choisis ta capture !"); return; }
+  if(!key||key=="TA_CLE_ICI"){ alert("Colle d'abord ta clé ocr.space ! Va sur ocr.space/ocrapi"); return; }
+  document.getElementById('r').innerHTML="<div class='box'>⏳ J'envoie à ocr.space... comme l'autre robot...</div>";
+  let fd=new FormData();
+  fd.append('file',file);
+  fd.append('apikey',key);
+  fd.append('language','eng');
+  fd.append('isOverlayRequired','false');
+  fd.append('scale','true');
+  fd.append('OCREngine','2');
+  try{
+    let res=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});
+    let data=await res.json();
+    let txt=data.ParsedResults?.[0]?.ParsedText||"";
+    let m=txt.match(/\d+[\,\.]\d{1,2}/g)||[];
+    let cotes=[...new Set(m.map(x=>parseFloat(x.replace(',','.'))))].filter(x=>x>=1.01&&x<=50).sort((a,b)=>b-a).slice(0,3);
+    if(cotes.length==0){ document.getElementById('r').innerHTML="<div class='box'>❌ ocr.space n'a rien trouvé.<br>Texte : "+txt.slice(0,300)+"</div>"; return; }
+    let comb=cotes.reduce((a,b)=>a*b,1);
+    let html="<div class='box'><b>🎯 BAMM V6 - TES 3 GROSSES COTES :</b><br><br>";
+    cotes.forEach((c,i)=>{ html+=`${i+1}. <span class='cote'>@ ${c.toString().replace('.',',')}</span> - ${Math.round(100/c)}% de chance<br>`; });
+    html+=`<br><b>💰 COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 = <b>${Math.round(5000*comb)} MGA</b></div>`;
+    document.getElementById('r').innerHTML=html;
+  }catch(e){ document.getElementById('r').innerHTML="<div class='box'>❌ Erreur réseau. Vérifie ta clé.</div>"; }
 }
 </script>
 </body>
