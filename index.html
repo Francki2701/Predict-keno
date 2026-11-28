@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BAMM - GROSSE COTE</title>
+<title>V5 ANTI-VERT - BAMM</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 body{background:#000;color:#fff;font-family:Arial;text-align:center;padding:15px}
@@ -17,26 +17,54 @@ img{width:100%;border-radius:10px;margin:10px 0}
 </style>
 </head>
 <body>
-<h1>⚡ BAMM - GROSSE COTE</h1>
-<p>1. Envoie ta capture &nbsp; 2. Touche BAMM</p>
+<h1>⚡ V5 ANTI-VERT - BAMM</h1>
+<p>1. Capture &nbsp; 2. BAMM</p>
 <label for="f">📷 CHOISIR LA CAPTURE</label>
 <input type="file" id="f" accept="image/*" onchange="load(this)">
 <img id="img" style="display:none">
+<canvas id="cv" style="display:none"></canvas>
 <button onclick="go()">💥 BAMM - ANALYSER</button>
 <div id="r"></div>
 <script>
 let url="";
 function load(i){ url=URL.createObjectURL(i.files[0]); let im=document.getElementById('img'); im.src=url; im.style.display='block'; }
+
+function antiVert(){
+  return new Promise((res)=>{
+    let im=document.getElementById('img');
+    let c=document.getElementById('cv');
+    let ctx=c.getContext('2d');
+    c.width=im.naturalWidth*2; c.height=im.naturalHeight*2;
+    ctx.drawImage(im,0,0,c.width,c.height);
+    let d=ctx.getImageData(0,0,c.width,c.height);
+    for(let i=0;i<d.data.length;i+=4){
+      let R=d.data[i], G=d.data[i+1], B=d.data[i+2];
+      // Si c'est vert (bouton Bet261) -> on met blanc
+      // Si c'est blanc (chiffre) -> on met noir
+      // Sinon -> blanc
+      let isVert = G > R+20 && G > B+10 && G > 70;
+      let isBlanc = R>180 && G>180 && B>180;
+      if(isVert){ d.data[i]=255; d.data[i+1]=255; d.data[i+2]=255; }
+      else if(isBlanc){ d.data[i]=0; d.data[i+1]=0; d.data[i+2]=0; }
+      else { d.data[i]=255; d.data[i+1]=255; d.data[i+2]=255; }
+      d.data[i+3]=255;
+    }
+    ctx.putImageData(d,0,0);
+    res(c.toDataURL());
+  });
+}
+
 async function go(){
   if(!url){ alert("Choisis d'abord ta capture !"); return; }
-  document.getElementById('r').innerHTML="<div class='box'>⏳ Je lis ta capture...</div>";
-  let r=await Tesseract.recognize(url,'eng',{tessedit_char_whitelist:'0123456789,.', psm:'6'});
+  document.getElementById('r').innerHTML="<div class='box'>⏳ J'enlève le vert... je lis...</div>";
+  let propre=await antiVert();
+  let r=await Tesseract.recognize(propre,'eng',{tessedit_char_whitelist:'0123456789,.', psm:'6'});
   let txt=r.data.text;
   let m=txt.match(/\d+[\,\.]\d{1,2}/g)||[];
   let cotes=[...new Set(m.map(x=>parseFloat(x.replace(',','.'))))].filter(x=>x>=3.5&&x<=50).sort((a,b)=>b-a).slice(0,3);
-  if(cotes.length==0){ document.getElementById('r').innerHTML="<div class='box'>❌ J'ai pas réussi à lire. Re-prends une capture plus zoomée, juste sur les cotes vertes.</div>"; return; }
+  if(cotes.length==0){ document.getElementById('r').innerHTML="<div class='box'>❌ V5 a encore raté.<br>Texte lu : "+txt.slice(0,200)+"<br><br>On arrête GitHub, on passe en BAMM WhatsApp.</div>"; return; }
   let comb=cotes.reduce((a,b)=>a*b,1);
-  let html="<div class='box'><b>🎯 BAMM - VOILÀ TES 3 GROSSES COTES :</b><br><br>";
+  let html="<div class='box'><b>🎯 BAMM V5 - TES 3 GROSSES COTES :</b><br><br>";
   cotes.forEach((c,i)=>{ html+=`${i+1}. <span class='cote'>@ ${c.toString().replace('.',',')}</span> - ${Math.round(100/c)}% de chance<br>`; });
   html+=`<br><b>💰 COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 = <b>${Math.round(5000*comb)} MGA</b></div>`;
   document.getElementById('r').innerHTML=html;
