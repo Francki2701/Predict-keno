@@ -3,72 +3,84 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VIRTUEL SIMPLE - GROSSE COTE</title>
+<title>VIRTUEL SIMPLE - GROSSE COTE - CAPTURE</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#000;color:#fff;padding:12px}
-.top{text-align:center;background:#ffcc00;color:#000;padding:10px;border-radius:10px;font-weight:900}
+.top{text-align:center;background:#ffcc00;color:#000;padding:12px;border-radius:10px;font-weight:900}
 .top span{display:block;font-size:12px;font-weight:400}
 .box{background:#111;border:2px solid #ffcc00;border-radius:12px;padding:12px;margin:10px 0;font-size:13px;line-height:1.6}
 .box b{color:#ffcc00}
-textarea{width:100%;background:#000;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;font-size:13px}
-button{width:100%;border:0;padding:15px;border-radius:10px;font-weight:900;font-size:16px;margin:6px 0}
-.analyse{background:#00c853;color:#fff}
+input[type=file]{display:none}
+.btn{display:block;text-align:center;background:#333;color:#fff;padding:15px;border-radius:10px;font-weight:800;margin:8px 0}
+.btn2{background:#00c853;color:#fff;border:0;width:100%;padding:16px;border-radius:10px;font-weight:900;font-size:16px}
+img{width:100%;border-radius:10px;margin-top:8px;border:1px solid #333}
 .match{background:#1a1a1a;border-left:5px solid #ff2d55;padding:12px;border-radius:10px;margin:8px 0}
-.match b{color:#fff;font-size:15px}
 .match .cote{color:#ffcc00;font-size:22px;font-weight:900}
 .bar{height:10px;background:#333;border-radius:5px;overflow:hidden;margin:6px 0}
 .bar i{display:block;height:100%;background:#ff2d55}
+textarea{width:100%;background:#000;color:#aaa;border:1px solid #333;border-radius:10px;padding:10px;font-size:12px;margin-top:8px}
 </style>
 </head>
 <body>
-<div class="top">⚡ VIRTUEL SIMPLE - GROSSE COTE <span>Il cherche les surprises comme sur ta photo</span></div>
+<div class="top">⚡ VIRTUEL SIMPLE - GROSSE COTE<span>Juste la capture, il analyse comme l'autre</span></div>
 
 <div class="box">
-<b>1. Colle tes matchs comme ça :</b><br>
-Nom - Cote 1 - Cote X - Cote 2<br>
-Exemple déjà mis pour toi :
-<textarea id="data" rows="8">West Ham vs Leeds - 1.58 - 3.98 - 5.65
-Fulham vs Manchester Red - 2.01 - 3.74 - 3.39
-Everton vs N. Forest - 1.99 - 3.42 - 3.78
-Brighton vs C. Palace - 1.86 - 3.68 - 3.99
-Sunderland vs Manchester Blue - 18.22 - 7.30 - 1.15
-Newcastle vs Wolverhampton - 1.25 - 6.13 - 10.26
-Spurs vs Liverpool - 2.59 - 4.27 - 2.27</textarea>
-<b>2. Choisis :</b><br>
-Je veux une cote minimum de : 
-<select id="min" style="padding:8px;border-radius:8px;margin-top:6px"><option value="3.5">3.50 et +</option><option value="5" selected>5.00 et +</option><option value="8">8.00 et +</option></select>
+<b>1. Prends ta capture Bet261</b><br>
+Comme ta photo avec les cotes 5.65, 18.22, 10.26...
+<label class="btn" for="file">📷 CHOISIR LA CAPTURE</label>
+<input type="file" id="file" accept="image/*" onchange="preview(this)">
+<img id="img" style="display:none">
+<div id="status" style="color:#ffcc00;margin-top:8px">Pas encore de capture</div>
 </div>
 
-<button class="analyse" onclick="analyser()">🔍 ANALYSER LES GROSSES COTES</button>
+<div class="box">
+<b>2. Je veux :</b>
+<select id="min" style="padding:8px;border-radius:8px;width:100%;margin-top:6px"><option value="3.5">Grosse cote 3.50 et +</option><option value="5" selected>Grosse cote 5.00 et +</option><option value="8">Grosse cote 8.00 et +</option></select>
+</div>
+
+<button class="btn2" onclick="analyser()">🔍 ANALYSER LA CAPTURE</button>
 <div id="result"></div>
+<div class="box">Si la lecture ne marche pas, colle les cotes ici :<textarea id="manuel" rows="3" placeholder="Ex: West Ham vs Leeds - 1.58 - 3.98 - 5.65"></textarea></div>
 
 <script>
-function analyser(){
+let imgUrl="";
+function preview(inp){
+  let f=inp.files[0]; if(!f) return;
+  imgUrl=URL.createObjectURL(f);
+  let im=document.getElementById('img'); im.src=imgUrl; im.style.display='block';
+  document.getElementById('status').innerText="✅ Capture chargée - touche ANALYSER";
+}
+async function analyser(){
   let min=parseFloat(document.getElementById('min').value);
-  let lignes=document.getElementById('data').value.split("\n");
-  let choix=[];
-  lignes.forEach(l=>{
-    let p=l.split("-"); if(p.length<4) return;
-    let match=p[0].trim();
-    let c1=parseFloat(p[1]), cx=parseFloat(p[2]), c2=parseFloat(p[3]);
-    // On regarde les 3 cotes, on garde la plus grosse
-    let best=[{nom:match+" - 1 gagne",cote:c1},{nom:match+" - Nul",cote:cx},{nom:match+" - 2 gagne",cote:c2}].sort((a,b)=>b.cote-a.cote)[0];
-    if(best.cote>=min) choix.push(best);
+  let texte="";
+  if(imgUrl){
+    document.getElementById('result').innerHTML="<div class='box'>⏳ Je lis ta capture... attends 10 secondes...</div>";
+    try{
+      let r=await Tesseract.recognize(imgUrl,'eng');
+      texte=r.data.text;
+    }catch(e){ texte=""; }
+  }
+  // + manuel
+  texte+="\n"+document.getElementById('manuel').value;
+  // Trouve toutes les cotes genre 5.65, 18.22
+  let cotes=texte.match(/\d+\.\d{2}/g) || [];
+  cotes=cotes.map(x=>parseFloat(x)).filter(x=>x>=1.01 && x<=50);
+  // On garde les grosses
+  let grosses=cotes.filter(c=>c>=min).sort((a,b)=>b-a).slice(0,3);
+  if(grosses.length==0){
+    document.getElementById('result').innerHTML="<div class='box'>❌ Je n'ai pas trouvé de grosse cote.<br>Texte lu : "+texte.slice(0,300)+"<br><br>Essaie de reprendre une capture plus nette, ou colle les cotes en bas.</div>";
+    return;
+  }
+  let comb=1; let html="<div class='box'><b>🎯 LES 3 GROSSES COTES TROUVÉES SUR TA CAPTURE :</b></div>";
+  let chanceTotale=1;
+  grosses.forEach((c,i)=>{
+    let prob=Math.round(100/c); chanceTotale*=prob/100; comb*=c;
+    html+=`<div class="match"><b>${i+1}. Grosse cote trouvée</b><br><span class="cote">@ ${c}</span><br>${prob}% de chance - ${100-prob}% de perdre<div class="bar"><i style="width:${prob}%"></i></div></div>`;
   });
-  choix.sort((a,b)=>b.cote-a.cote);
-  let top=choix.slice(0,3);
-  if(top.length==0){document.getElementById('result').innerHTML="<div class='box'>Aucune grosse cote trouvée. Baisse le minimum à 3.50.</div>";return;}
-  let comb=1; let html="<div class='box'><b>🎯 LES 3 GROSSES COTES CHOISIES :</b></div>";
-  top.forEach((m,i)=>{
-    let prob=Math.round(100/m.cote);
-    comb*=m.cote;
-    html+=`<div class="match"><b>${i+1}. ${m.nom}</b><br><span class="cote">@ ${m.cote}</span><br>${prob}% de chance - ${100-prob}% de perdre<div class="bar"><i style="width:${prob}%"></i></div></div>`;
-  });
-  let chance3=Math.round(100/Math.pow(comb,1)); // simplifié
-  let vraiChance=(100/top[0].cote)*(100/top[1].cote)*(100/top[2].cote)/10000;
-  if(top.length<3) vraiChance=0;
-  html+=`<div class="box"><b>💰 COTE COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 MGA = Gain <b>${Math.round(5000*comb)} MGA</b><br>Chance que les 3 passent : <b>${vraiChance.toFixed(1)}%</b> - Risque : <b>${(100-vraiChance).toFixed(1)}%</b><br><br>⚠️ Grosse cote = gros gain mais très petite chance. Ne mise que ce que tu peux perdre.</div>`;
+  let chance3=Math.round(chanceTotale*100*10)/10;
+  html+=`<div class="box"><b>💰 COTE COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 MGA = Gain <b>${Math.round(5000*comb)} MGA</b><br>Chance que les 3 passent : <b>${chance3}%</b> - Risque : <b>${(100-chance3).toFixed(1)}%</b><br><br>⚠️ Grosse cote = gros gain mais très petite chance. Texte lu : ${texte.slice(0,200)}</div>`;
   document.getElementById('result').innerHTML=html;
 }
 </script>
