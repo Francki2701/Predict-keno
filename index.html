@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VIRTUEL SIMPLE - GROSSE COTE - CAPTURE</title>
+<title>VIRTUEL SIMPLE - GROSSE COTE - CAPTURE V2</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
@@ -20,15 +20,13 @@ img{width:100%;border-radius:10px;margin-top:8px;border:1px solid #333}
 .match .cote{color:#ffcc00;font-size:22px;font-weight:900}
 .bar{height:10px;background:#333;border-radius:5px;overflow:hidden;margin:6px 0}
 .bar i{display:block;height:100%;background:#ff2d55}
-textarea{width:100%;background:#000;color:#aaa;border:1px solid #333;border-radius:10px;padding:10px;font-size:12px;margin-top:8px}
 </style>
 </head>
 <body>
-<div class="top">⚡ VIRTUEL SIMPLE - GROSSE COTE<span>Juste la capture, il analyse comme l'autre</span></div>
+<div class="top">⚡ VIRTUEL SIMPLE - GROSSE COTE V2<span>Corrigé pour les virgules 12,23</span></div>
 
 <div class="box">
 <b>1. Prends ta capture Bet261</b><br>
-Comme ta photo avec les cotes 5.65, 18.22, 10.26...
 <label class="btn" for="file">📷 CHOISIR LA CAPTURE</label>
 <input type="file" id="file" accept="image/*" onchange="preview(this)">
 <img id="img" style="display:none">
@@ -37,12 +35,11 @@ Comme ta photo avec les cotes 5.65, 18.22, 10.26...
 
 <div class="box">
 <b>2. Je veux :</b>
-<select id="min" style="padding:8px;border-radius:8px;width:100%;margin-top:6px"><option value="3.5">Grosse cote 3.50 et +</option><option value="5" selected>Grosse cote 5.00 et +</option><option value="8">Grosse cote 8.00 et +</option></select>
+<select id="min" style="padding:8px;border-radius:8px;width:100%;margin-top:6px"><option value="3.5">Grosse cote 3,50 et +</option><option value="4" selected>Grosse cote 4,00 et +</option><option value="5">Grosse cote 5,00 et +</option></select>
 </div>
 
 <button class="btn2" onclick="analyser()">🔍 ANALYSER LA CAPTURE</button>
 <div id="result"></div>
-<div class="box">Si la lecture ne marche pas, colle les cotes ici :<textarea id="manuel" rows="3" placeholder="Ex: West Ham vs Leeds - 1.58 - 3.98 - 5.65"></textarea></div>
 
 <script>
 let imgUrl="";
@@ -62,25 +59,25 @@ async function analyser(){
       texte=r.data.text;
     }catch(e){ texte=""; }
   }
-  // + manuel
-  texte+="\n"+document.getElementById('manuel').value;
-  // Trouve toutes les cotes genre 5.65, 18.22
-  let cotes=texte.match(/\d+\.\d{2}/g) || [];
-  cotes=cotes.map(x=>parseFloat(x)).filter(x=>x>=1.01 && x<=50);
-  // On garde les grosses
+  // CORRECTION ICI : on cherche 12,23 ET 12.23
+  // On remplace la virgule par un point
+  let brut = texte.match(/\d+[\,\.]\d{1,2}/g) || [];
+  let cotes = brut.map(x=>parseFloat(x.replace(',','.'))).filter(x=>x>=1.01 && x<=50);
+  // On enlève les doublons
+  cotes = [...new Set(cotes)];
   let grosses=cotes.filter(c=>c>=min).sort((a,b)=>b-a).slice(0,3);
   if(grosses.length==0){
-    document.getElementById('result').innerHTML="<div class='box'>❌ Je n'ai pas trouvé de grosse cote.<br>Texte lu : "+texte.slice(0,300)+"<br><br>Essaie de reprendre une capture plus nette, ou colle les cotes en bas.</div>";
+    document.getElementById('result').innerHTML="<div class='box'>❌ Toujours rien.<br>Texte lu : "+texte.slice(0,400)+"<br><br>Cotes trouvées : "+cotes.join(" - ")+"</div>";
     return;
   }
-  let comb=1; let html="<div class='box'><b>🎯 LES 3 GROSSES COTES TROUVÉES SUR TA CAPTURE :</b></div>";
+  let comb=1; let html="<div class='box'><b>🎯 LES 3 GROSSES COTES TROUVÉES :</b></div>";
   let chanceTotale=1;
   grosses.forEach((c,i)=>{
     let prob=Math.round(100/c); chanceTotale*=prob/100; comb*=c;
-    html+=`<div class="match"><b>${i+1}. Grosse cote trouvée</b><br><span class="cote">@ ${c}</span><br>${prob}% de chance - ${100-prob}% de perdre<div class="bar"><i style="width:${prob}%"></i></div></div>`;
+    html+=`<div class="match"><b>${i+1}. Grosse cote</b><br><span class="cote">@ ${c.toString().replace('.',',')}</span><br>${prob}% de chance - ${100-prob}% de perdre<div class="bar"><i style="width:${prob}%"></i></div></div>`;
   });
   let chance3=Math.round(chanceTotale*100*10)/10;
-  html+=`<div class="box"><b>💰 COTE COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 MGA = Gain <b>${Math.round(5000*comb)} MGA</b><br>Chance que les 3 passent : <b>${chance3}%</b> - Risque : <b>${(100-chance3).toFixed(1)}%</b><br><br>⚠️ Grosse cote = gros gain mais très petite chance. Texte lu : ${texte.slice(0,200)}</div>`;
+  html+=`<div class="box"><b>💰 COTE COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 MGA = Gain <b>${Math.round(5000*comb)} MGA</b><br>Chance que les 3 passent : <b>${chance3}%</b><br>⚠️ Texte lu : ${texte.slice(0,150)}</div>`;
   document.getElementById('result').innerHTML=html;
 }
 </script>
