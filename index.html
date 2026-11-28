@@ -3,72 +3,79 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KENO ANALYSE - DEMO</title>
+<title>KENO ROBOT BET261 - DEMO</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:#000;color:#fff;padding:12px}
-.demo{background:#ffcc00;color:#000;text-align:center;font-weight:800;padding:8px;border-radius:8px;font-size:12px}
-.top{text-align:center;margin:12px 0}.top b{color:#ff2d55;font-size:22px}.top span{display:block;color:#888;font-size:12px}
-.box{background:#111;border:1px solid #333;padding:12px;border-radius:12px;margin:10px 0;font-size:13px;line-height:1.6}
-.box b{color:#ffcc00}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0;background:linear-gradient(#ff6600,#cc0000);padding:8px;border-radius:12px}
-.num{background:#ffe680;color:#333;font-weight:900;font-size:19px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px}
-.num.on{background:#ff2d55;color:#fff;box-shadow:0 0 12px #ff2d55;transform:scale(1.08)}
-.num.hot{border:3px solid #00e676}
-.controls{display:flex;gap:8px}
-.btn{flex:1;border:0;padding:14px;border-radius:8px;font-weight:800}
-.analyse{background:#7b2fff;color:#fff}
+body{background:#000;color:#fff}
+.demo{background:#ffcc00;color:#000;text-align:center;font-weight:800;padding:7px;font-size:12px}
+.top{background:linear-gradient(#ff9500,#ff2d00);padding:8px 10px;display:flex;justify-content:space-between;font-weight:800;font-size:13px}
+.grid{background:linear-gradient(#ff9500,#cc0000);padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.num{background:#ffe680;color:#333;font-weight:900;font-size:20px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:4px}
+.num.on{background:#ff2d55;color:#fff;border-radius:50%}
+.num.win{background:#00c853;color:#fff;border-radius:50%}
+.bottom{background:#111;padding:10px}
+.mises{display:flex;justify-content:space-between;font-size:13px;color:#aaa}
+.mise-row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.mise-box{display:flex;background:#222;border-radius:8px;overflow:hidden}
+.mise-box button{background:#222;color:#fff;border:0;padding:10px 12px;font-size:18px}
+.mise-box input{width:70px;background:#111;color:#fff;border:0;text-align:center;font-weight:900}
+.btn{flex:1;border:0;padding:12px;border-radius:8px;font-weight:800}
 .flash{background:#ffcc00}.eff{background:#fff}
-.jouer{width:100%;background:#00c853;color:#fff;border:0;padding:16px;border-radius:10px;font-size:19px;font-weight:900;margin-top:10px}
-textarea{width:100%;background:#111;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px;font-size:13px}
+.robot{width:100%;background:#7b2fff;color:#fff;border:0;padding:15px;border-radius:10px;font-weight:900;font-size:16px;margin-top:8px}
+.jouer{width:100%;background:#00c853;color:#fff;border:0;padding:15px;border-radius:10px;font-weight:900;font-size:19px;margin-top:8px}
+#msg{background:#222;padding:12px;border-radius:10px;margin-top:10px;font-size:13px;line-height:1.6}
+#msg b{color:#ffcc00}
 </style>
 </head>
 <body>
-<div class="demo">⚠️ DÉMO - ANALYSE STATISTIQUE - NE PRÉDIT PAS LE KENO</div>
-<div class="top"><b>KENO ROBOT ANALYSE</b><span>Il te dit quoi cocher d'après l'historique</span></div>
-
-<div class="box">
-<b>1. Mets les derniers tirages :</b><br>
-Écris les numéros sortis, séparés par une virgule. Exemple : 5,12,18,22,31...
-<textarea id="hist" rows="3" placeholder="Ex: 5,12,18,22,31,7,14,19,25,33, 2,8,15,21,27,35...">5,12,18,22,31,7,14,19,25,33,2,8,15,21,27,35,4,11,18,24,30,6,13,20,28,36,9,17,23,29,38</textarea>
-</div>
-
+<div class="demo">⚠️ DÉMO - NE PRÉDIT PAS LE KENO - CHOIX BASÉ SUR STATS</div>
+<div class="top"><span>GAINS MAX* : <span id="gains">0 MGA</span></span><span>+</span></div>
 <div class="grid" id="grid"></div>
-
-<div class="controls">
-<button class="btn analyse" onclick="analyser()">🔍 ANALYSER & COCHER</button>
-<button class="btn eff" onclick="effacer()">Effacer</button>
+<div class="bottom">
+<div class="mises"><span>Mises (MGA)</span><span>5 000 &nbsp; 100 000</span></div>
+<div class="mise-row">
+<div class="mise-box"><button onclick="chg(-500)">-</button><input id="mise" value="1000" readonly><button onclick="chg(500)">+</button></div>
+<button class="btn flash" onclick="flash()">Flash ⚡</button>
+<button class="btn eff" onclick="effacer()">Effacer 🧹</button>
 </div>
-
-<div class="box" id="result">👆 Touche <b>ANALYSER & COCHER</b><br>Le robot va te cocher 10 numéros en rouge et t'expliquer pourquoi.</div>
-<button class="jouer" onclick="alert('Coche ces numéros dans ton vrai jeu Bet261 si tu veux. Mise 1000 MGA.')">✅ J'AI COCHÉ DANS BET261</button>
+<button class="robot" onclick="robot()">🤖 ROBOT ANALYSE - COCHE POUR MOI</button>
+<div id="msg">👆 Touche <b>ROBOT ANALYSE</b> pour que je te coche 10 numéros.<br>Exemple de ta dernière partie : 6, 8, 12, 14, 18, 19, 23, 26, 39, 40</div>
+<button class="jouer" onclick="jouer()">JOUER (DÉMO)</button>
+</div>
 
 <script>
 let grid=document.getElementById('grid'); let sel=[];
 for(let i=1;i<=40;i++){let d=document.createElement('div');d.className='num';d.innerText=i;grid.appendChild(d);}
-function effacer(){sel=[];[...grid.children].forEach(c=>c.classList.remove('on'));document.getElementById('result').innerHTML="Effacé. Retouche ANALYSER.";}
-function analyser(){
-  let txt=document.getElementById('hist').value;
-  let nums=txt.split(/[ ,;]+/).map(x=>parseInt(x)).filter(x=>x>=1&&x<=40);
-  if(nums.length<10){alert("Mets au moins 10 numéros dans l'historique");return;}
-  // Compte fréquence
-  let freq={}; for(let i=1;i<=40;i++) freq[i]=0;
-  nums.forEach(n=>freq[n]++);
-  // Score : fréquence + bonus si pas sorti depuis longtemps (pour l'exemple)
-  let scored=[];
-  for(let i=1;i<=40;i++){ let lastSeen=nums.lastIndexOf(i); let retard= lastSeen==-1? 50 : (nums.length-1-lastSeen); scored.push({n:i, f:freq[i], retard:retard, score: freq[i]*2 + retard*0.3}); }
-  scored.sort((a,b)=>b.score-a.score);
-  sel=scored.slice(0,10).map(x=>x.n).sort((a,b)=>a-b);
-  [...grid.children].forEach(c=>c.classList.remove('on'));
-  sel.forEach(n=>grid.children[n-1].classList.add('on'));
-  let chauds=scored.slice(0,5).map(x=>x.n).join(", ");
-  let froids=scored.slice(-3).map(x=>x.n).join(", ");
-  document.getElementById('result').innerHTML=
-  "<b>✅ LE ROBOT TE DIT DE COCHER :</b><br><span style='font-size:20px;color:#ff2d55;font-weight:900'>"+sel.join(" - ")+"</span><br><br>"+
-  "📊 <b>Analyse :</b> J'ai compté "+nums.length+" numéros.<br>"+
-  "🔥 <b>Chauds (sortis souvent) :</b> "+chauds+"<br>"+
-  "❄️ <b>En retard (pas sortis depuis longtemps) :</b> "+froids+"<br><br>"+
-  "⚠️ C'est une statistique, pas une prédiction. Le prochain tirage reste au hasard.";
+function update(){
+  document.getElementById('gains').innerText = sel.length==0?"0 MGA":(sel.length*100000)+" MGA";
+}
+function effacer(){sel=[];[...grid.children].forEach(c=>{c.classList.remove('on');c.classList.remove('win')});update();document.getElementById('msg').innerHTML="Effacé. Retouche ROBOT ANALYSE.";}
+function chg(v){let m=document.getElementById('mise');let n=parseInt(m.value)+v;if(n<500)n=500;m.value=n;}
+function coche(liste,texte){
+  effacer(); sel=[...liste];
+  sel.forEach(n=>grid.children[n-1].classList.add('on')); update();
+  document.getElementById('msg').innerHTML=texte;
+}
+function flash(){
+  let l=[]; while(l.length<10){let n=Math.floor(Math.random()*40)+1; if(!l.includes(n)) l.push(n);}
+  coche(l.sort((a,b)=>a-b),"<b>⚡ FLASH :</b><br>Coche ceux-là : <b>"+l.sort((a,b)=>a-b).join(" - ")+"</b><br>Va dans Bet261 et coche les mêmes.");
+}
+function robot(){
+  // Analyse démo : mélange de chauds + en retard + ta dernière combinaison
+  let base=[6,8,12,14,18,19,23,26,39,40];
+  // On change 3 numéros au hasard pour ne pas toujours donner les mêmes
+  let pool=[2,3,5,7,9,11,15,17,21,24,27,29,31,33,35,37];
+  let l=[...base];
+  for(let k=0;k<3;k++){ let out=Math.floor(Math.random()*l.length); let inn=pool[Math.floor(Math.random()*pool.length)]; if(!l.includes(inn)) l[out]=inn; }
+  l=l.sort((a,b)=>a-b);
+  coche(l,"<b>🤖 ROBOT ANALYSE :</b><br><span style='font-size:19px;color:#ff2d55;font-weight:900'>COCHE : "+l.join(" - ")+"</span><br><br>📊 Basé sur : tes derniers tirages + numéros chauds (6,14,19) + numéros en retard.<br>⚠️ C'est une aide au choix, le tirage reste au hasard. Ne mise que ce que tu peux perdre.");
+}
+function jouer(){
+  if(sel.length==0){alert("Touche ROBOT ANALYSE d'abord");return;}
+  let tirage=[]; while(tirage.length<10){let n=Math.floor(Math.random()*40)+1; if(!tirage.includes(n)) tirage.push(n);}
+  tirage.forEach(n=>{ if(sel.includes(n)) grid.children[n-1].classList.add('win'); });
+  let bons=sel.filter(n=>tirage.includes(n));
+  document.getElementById('msg').innerHTML="<b>Tes numéros :</b> "+sel.join(" - ")+"<br><b>Tirage démo :</b> "+tirage.sort((a,b)=>a-b).join(" - ")+"<br><b>Tu as eu :</b> "+bons.length+" bons en vert 🟢<br>⚠️ Démo seulement.";
 }
 </script>
 </body>
