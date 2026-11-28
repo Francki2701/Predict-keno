@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>V6.1 CORRIGEE - BAMM</title>
+<title>V7 ANALYSE - BAMM</title>
 <style>
 body{background:#000;color:#fff;font-family:Arial;text-align:center;padding:15px}
 h1{background:#ffcc00;color:#000;padding:15px;border-radius:12px;font-size:20px}
@@ -11,14 +11,15 @@ input[type="file"]{display:none}
 label{display:block;background:#333;padding:20px;border-radius:12px;font-weight:900;font-size:18px;margin:15px 0}
 button{background:#00c853;color:#fff;border:0;width:100%;padding:20px;border-radius:12px;font-weight:900;font-size:20px}
 img{width:100%;border-radius:10px;margin:10px 0}
-.box{background:#111;border:2px solid #ffcc00;border-radius:12px;padding:15px;margin:10px 0;text-align:left;line-height:1.6}
+.box{background:#111;border:2px solid #ffcc00;border-radius:12px;padding:15px;margin:10px 0;text-align:left;line-height:1.7}
 .cote{color:#ffcc00;font-size:26px;font-weight:900}
+.pct{color:#00e676;font-size:18px;font-weight:900}
 input.txt{display:block;width:100%;padding:15px;border-radius:8px;background:#fff;color:#000;border:2px solid #ffcc00;margin:10px 0;text-align:center;font-size:16px;font-weight:900}
 </style>
 </head>
 <body>
-<h1>⚡ V6.1 CORRIGEE - BAMM</h1>
-<p>Clé déjà mise, tu peux appuyer</p>
+<h1>⚡ V7 ANALYSE - BAMM</h1>
+<p>Avec % de chance, comme le vrai BAMM</p>
 <input class="txt" id="key" value="K8118713419532488957">
 <label for="f">📷 CHOISIR LA CAPTURE</label>
 <input type="file" id="f" accept="image/*" onchange="load(this)">
@@ -28,28 +29,33 @@ input.txt{display:block;width:100%;padding:15px;border-radius:8px;background:#ff
 <script>
 let file=null;
 function load(i){ file=i.files[0]; let im=document.getElementById('img'); im.src=URL.createObjectURL(file); im.style.display='block'; }
+function analyse(cote){
+  let p=(100/cote);
+  let niveau = p>=40 ? "✅ SÛR - Très probable" : p>=25 ? "⚠️ MOYEN - Possible" : "🔥 RISQUÉ - Grosse cote, gros gain";
+  return {p, niveau};
+}
 async function go(){
   let key=document.getElementById('key').value.trim();
   if(!file){ alert("Choisis ta capture !"); return; }
-  document.getElementById('r').innerHTML="<div class='box'>⏳ J'envoie à ocr.space...</div>";
+  document.getElementById('r').innerHTML="<div class='box'>⏳ J'analyse... calcul des %...</div>";
   let fd=new FormData();
-  fd.append('file',file);
-  fd.append('apikey',key);
-  fd.append('language','eng');
-  fd.append('isOverlayRequired','false');
-  fd.append('scale','true');
-  fd.append('OCREngine','2');
+  fd.append('file',file); fd.append('apikey',key); fd.append('language','eng');
+  fd.append('isOverlayRequired','false'); fd.append('scale','true'); fd.append('OCREngine','2');
   try{
     let res=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});
     let data=await res.json();
     let txt=data.ParsedResults?.[0]?.ParsedText||"";
     let m=txt.match(/\d+[\,\.]\d{1,2}/g)||[];
     let cotes=[...new Set(m.map(x=>parseFloat(x.replace(',','.'))))].filter(x=>x>=1.01&&x<=50).sort((a,b)=>b-a).slice(0,3);
-    if(cotes.length==0){ document.getElementById('r').innerHTML="<div class='box'>❌ Rien trouvé.<br>Texte : "+txt.slice(0,300)+"</div>"; return; }
+    if(cotes.length==0){ document.getElementById('r').innerHTML="<div class='box'>❌ Rien trouvé.<br>"+txt.slice(0,300)+"</div>"; return; }
     let comb=cotes.reduce((a,b)=>a*b,1);
-    let html="<div class='box'><b>🎯 BAMM V6.1 - TES 3 GROSSES COTES :</b><br><br>";
-    cotes.forEach((c,i)=>{ html+=`${i+1}. <span class='cote'>@ ${c.toString().replace('.',',')}</span><br>`; });
-    html+=`<br><b>💰 COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 = <b>${Math.round(5000*comb)} MGA</b></div>`;
+    let pComb=100/comb;
+    let html="<div class='box'><b>🎯 BAMM V7 - ANALYSE COMPLÈTE :</b><br><br>";
+    cotes.forEach((c,i)=>{
+      let a=analyse(c);
+      html+=`${i+1}. <span class='cote'>@ ${c.toString().replace('.',',')}</span><br>👉 <span class='pct'>${a.p.toFixed(1).replace('.',',')}% de chance</span><br>${a.niveau}<br><br>`;
+    });
+    html+=`<b>💰 COMBINÉE : x${comb.toFixed(2)}</b><br>👉 <span class='pct'>${pComb.toFixed(3).replace('.',',')}% de chance pour les 3 ensemble</span><br>Mise 5000 = <b>${Math.round(5000*comb)} MGA</b><br><br>⚠️ Attention : grosse cote = petit % mais gros gain. C'est le jeu du BAMM.</div>`;
     document.getElementById('r').innerHTML=html;
   }catch(e){ document.getElementById('r').innerHTML="<div class='box'>❌ Erreur réseau.</div>"; }
 }
