@@ -3,79 +3,73 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KENO ROBOT BET261 - DEMO</title>
+<title>VIRTUEL SIMPLE - GROSSE COTE</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:#000;color:#fff}
-.demo{background:#ffcc00;color:#000;text-align:center;font-weight:800;padding:7px;font-size:12px}
-.top{background:linear-gradient(#ff9500,#ff2d00);padding:8px 10px;display:flex;justify-content:space-between;font-weight:800;font-size:13px}
-.grid{background:linear-gradient(#ff9500,#cc0000);padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.num{background:#ffe680;color:#333;font-weight:900;font-size:20px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:4px}
-.num.on{background:#ff2d55;color:#fff;border-radius:50%}
-.num.win{background:#00c853;color:#fff;border-radius:50%}
-.bottom{background:#111;padding:10px}
-.mises{display:flex;justify-content:space-between;font-size:13px;color:#aaa}
-.mise-row{display:flex;gap:8px;align-items:center;margin:8px 0}
-.mise-box{display:flex;background:#222;border-radius:8px;overflow:hidden}
-.mise-box button{background:#222;color:#fff;border:0;padding:10px 12px;font-size:18px}
-.mise-box input{width:70px;background:#111;color:#fff;border:0;text-align:center;font-weight:900}
-.btn{flex:1;border:0;padding:12px;border-radius:8px;font-weight:800}
-.flash{background:#ffcc00}.eff{background:#fff}
-.robot{width:100%;background:#7b2fff;color:#fff;border:0;padding:15px;border-radius:10px;font-weight:900;font-size:16px;margin-top:8px}
-.jouer{width:100%;background:#00c853;color:#fff;border:0;padding:15px;border-radius:10px;font-weight:900;font-size:19px;margin-top:8px}
-#msg{background:#222;padding:12px;border-radius:10px;margin-top:10px;font-size:13px;line-height:1.6}
-#msg b{color:#ffcc00}
+body{background:#000;color:#fff;padding:12px}
+.top{text-align:center;background:#ffcc00;color:#000;padding:10px;border-radius:10px;font-weight:900}
+.top span{display:block;font-size:12px;font-weight:400}
+.box{background:#111;border:2px solid #ffcc00;border-radius:12px;padding:12px;margin:10px 0;font-size:13px;line-height:1.6}
+.box b{color:#ffcc00}
+textarea{width:100%;background:#000;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;font-size:13px}
+button{width:100%;border:0;padding:15px;border-radius:10px;font-weight:900;font-size:16px;margin:6px 0}
+.analyse{background:#00c853;color:#fff}
+.match{background:#1a1a1a;border-left:5px solid #ff2d55;padding:12px;border-radius:10px;margin:8px 0}
+.match b{color:#fff;font-size:15px}
+.match .cote{color:#ffcc00;font-size:22px;font-weight:900}
+.bar{height:10px;background:#333;border-radius:5px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:#ff2d55}
 </style>
 </head>
 <body>
-<div class="demo">⚠️ DÉMO - NE PRÉDIT PAS LE KENO - CHOIX BASÉ SUR STATS</div>
-<div class="top"><span>GAINS MAX* : <span id="gains">0 MGA</span></span><span>+</span></div>
-<div class="grid" id="grid"></div>
-<div class="bottom">
-<div class="mises"><span>Mises (MGA)</span><span>5 000 &nbsp; 100 000</span></div>
-<div class="mise-row">
-<div class="mise-box"><button onclick="chg(-500)">-</button><input id="mise" value="1000" readonly><button onclick="chg(500)">+</button></div>
-<button class="btn flash" onclick="flash()">Flash ⚡</button>
-<button class="btn eff" onclick="effacer()">Effacer 🧹</button>
-</div>
-<button class="robot" onclick="robot()">🤖 ROBOT ANALYSE - COCHE POUR MOI</button>
-<div id="msg">👆 Touche <b>ROBOT ANALYSE</b> pour que je te coche 10 numéros.<br>Exemple de ta dernière partie : 6, 8, 12, 14, 18, 19, 23, 26, 39, 40</div>
-<button class="jouer" onclick="jouer()">JOUER (DÉMO)</button>
+<div class="top">⚡ VIRTUEL SIMPLE - GROSSE COTE <span>Il cherche les surprises comme sur ta photo</span></div>
+
+<div class="box">
+<b>1. Colle tes matchs comme ça :</b><br>
+Nom - Cote 1 - Cote X - Cote 2<br>
+Exemple déjà mis pour toi :
+<textarea id="data" rows="8">West Ham vs Leeds - 1.58 - 3.98 - 5.65
+Fulham vs Manchester Red - 2.01 - 3.74 - 3.39
+Everton vs N. Forest - 1.99 - 3.42 - 3.78
+Brighton vs C. Palace - 1.86 - 3.68 - 3.99
+Sunderland vs Manchester Blue - 18.22 - 7.30 - 1.15
+Newcastle vs Wolverhampton - 1.25 - 6.13 - 10.26
+Spurs vs Liverpool - 2.59 - 4.27 - 2.27</textarea>
+<b>2. Choisis :</b><br>
+Je veux une cote minimum de : 
+<select id="min" style="padding:8px;border-radius:8px;margin-top:6px"><option value="3.5">3.50 et +</option><option value="5" selected>5.00 et +</option><option value="8">8.00 et +</option></select>
 </div>
 
+<button class="analyse" onclick="analyser()">🔍 ANALYSER LES GROSSES COTES</button>
+<div id="result"></div>
+
 <script>
-let grid=document.getElementById('grid'); let sel=[];
-for(let i=1;i<=40;i++){let d=document.createElement('div');d.className='num';d.innerText=i;grid.appendChild(d);}
-function update(){
-  document.getElementById('gains').innerText = sel.length==0?"0 MGA":(sel.length*100000)+" MGA";
-}
-function effacer(){sel=[];[...grid.children].forEach(c=>{c.classList.remove('on');c.classList.remove('win')});update();document.getElementById('msg').innerHTML="Effacé. Retouche ROBOT ANALYSE.";}
-function chg(v){let m=document.getElementById('mise');let n=parseInt(m.value)+v;if(n<500)n=500;m.value=n;}
-function coche(liste,texte){
-  effacer(); sel=[...liste];
-  sel.forEach(n=>grid.children[n-1].classList.add('on')); update();
-  document.getElementById('msg').innerHTML=texte;
-}
-function flash(){
-  let l=[]; while(l.length<10){let n=Math.floor(Math.random()*40)+1; if(!l.includes(n)) l.push(n);}
-  coche(l.sort((a,b)=>a-b),"<b>⚡ FLASH :</b><br>Coche ceux-là : <b>"+l.sort((a,b)=>a-b).join(" - ")+"</b><br>Va dans Bet261 et coche les mêmes.");
-}
-function robot(){
-  // Analyse démo : mélange de chauds + en retard + ta dernière combinaison
-  let base=[6,8,12,14,18,19,23,26,39,40];
-  // On change 3 numéros au hasard pour ne pas toujours donner les mêmes
-  let pool=[2,3,5,7,9,11,15,17,21,24,27,29,31,33,35,37];
-  let l=[...base];
-  for(let k=0;k<3;k++){ let out=Math.floor(Math.random()*l.length); let inn=pool[Math.floor(Math.random()*pool.length)]; if(!l.includes(inn)) l[out]=inn; }
-  l=l.sort((a,b)=>a-b);
-  coche(l,"<b>🤖 ROBOT ANALYSE :</b><br><span style='font-size:19px;color:#ff2d55;font-weight:900'>COCHE : "+l.join(" - ")+"</span><br><br>📊 Basé sur : tes derniers tirages + numéros chauds (6,14,19) + numéros en retard.<br>⚠️ C'est une aide au choix, le tirage reste au hasard. Ne mise que ce que tu peux perdre.");
-}
-function jouer(){
-  if(sel.length==0){alert("Touche ROBOT ANALYSE d'abord");return;}
-  let tirage=[]; while(tirage.length<10){let n=Math.floor(Math.random()*40)+1; if(!tirage.includes(n)) tirage.push(n);}
-  tirage.forEach(n=>{ if(sel.includes(n)) grid.children[n-1].classList.add('win'); });
-  let bons=sel.filter(n=>tirage.includes(n));
-  document.getElementById('msg').innerHTML="<b>Tes numéros :</b> "+sel.join(" - ")+"<br><b>Tirage démo :</b> "+tirage.sort((a,b)=>a-b).join(" - ")+"<br><b>Tu as eu :</b> "+bons.length+" bons en vert 🟢<br>⚠️ Démo seulement.";
+function analyser(){
+  let min=parseFloat(document.getElementById('min').value);
+  let lignes=document.getElementById('data').value.split("\n");
+  let choix=[];
+  lignes.forEach(l=>{
+    let p=l.split("-"); if(p.length<4) return;
+    let match=p[0].trim();
+    let c1=parseFloat(p[1]), cx=parseFloat(p[2]), c2=parseFloat(p[3]);
+    // On regarde les 3 cotes, on garde la plus grosse
+    let best=[{nom:match+" - 1 gagne",cote:c1},{nom:match+" - Nul",cote:cx},{nom:match+" - 2 gagne",cote:c2}].sort((a,b)=>b.cote-a.cote)[0];
+    if(best.cote>=min) choix.push(best);
+  });
+  choix.sort((a,b)=>b.cote-a.cote);
+  let top=choix.slice(0,3);
+  if(top.length==0){document.getElementById('result').innerHTML="<div class='box'>Aucune grosse cote trouvée. Baisse le minimum à 3.50.</div>";return;}
+  let comb=1; let html="<div class='box'><b>🎯 LES 3 GROSSES COTES CHOISIES :</b></div>";
+  top.forEach((m,i)=>{
+    let prob=Math.round(100/m.cote);
+    comb*=m.cote;
+    html+=`<div class="match"><b>${i+1}. ${m.nom}</b><br><span class="cote">@ ${m.cote}</span><br>${prob}% de chance - ${100-prob}% de perdre<div class="bar"><i style="width:${prob}%"></i></div></div>`;
+  });
+  let chance3=Math.round(100/Math.pow(comb,1)); // simplifié
+  let vraiChance=(100/top[0].cote)*(100/top[1].cote)*(100/top[2].cote)/10000;
+  if(top.length<3) vraiChance=0;
+  html+=`<div class="box"><b>💰 COTE COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 MGA = Gain <b>${Math.round(5000*comb)} MGA</b><br>Chance que les 3 passent : <b>${vraiChance.toFixed(1)}%</b> - Risque : <b>${(100-vraiChance).toFixed(1)}%</b><br><br>⚠️ Grosse cote = gros gain mais très petite chance. Ne mise que ce que tu peux perdre.</div>`;
+  document.getElementById('result').innerHTML=html;
 }
 </script>
 </body>
