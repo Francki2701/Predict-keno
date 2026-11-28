@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>V8.1 NOM AU-DESSUS - BAMM</title>
+<title>V9 VRAI NOM - BAMM</title>
 <style>
 body{background:#000;color:#fff;font-family:Arial;text-align:center;padding:15px}
 h1{background:#ffcc00;color:#000;padding:15px;border-radius:12px;font-size:20px}
@@ -19,8 +19,8 @@ input.txt{display:block;width:100%;padding:15px;border-radius:8px;background:#ff
 </style>
 </head>
 <body>
-<h1>⚡ V8.1 NOM AU-DESSUS - BAMM</h1>
-<p>Nom = ligne juste au-dessus de la cote</p>
+<h1>⚡ V9 VRAI NOM - BAMM</h1>
+<p>1 = Equipe à gauche, Nul, 2 = Equipe à droite</p>
 <input class="txt" id="key" value="K8118713419532488957">
 <label for="f">📷 CHOISIR LA CAPTURE</label>
 <input type="file" id="f" accept="image/*" onchange="load(this)">
@@ -30,10 +30,13 @@ input.txt{display:block;width:100%;padding:15px;border-radius:8px;background:#ff
 <script>
 let file=null;
 function load(i){ file=i.files[0]; let im=document.getElementById('img'); im.src=URL.createObjectURL(file); im.style.display='block'; }
+function cleanNom(t){
+  return t.replace(/\d+[\,\.]\d{1,2}/g,'').replace(/Dimanche|Lundi|Samedi|Vendredi|Jeudi|Mercredi|Mardi|Heure|BET261|Football|Premier League|ATTENTION|Jouer comporte/gi,'').replace(/[^A-Za-zÀ-ÿ .\-]/g,' ').replace(/\s+/g,' ').trim();
+}
 async function go(){
   let key=document.getElementById('key').value.trim();
   if(!file){ alert("Choisis ta capture !"); return; }
-  document.getElementById('r').innerHTML="<div class='box'>⏳ Je cherche les noms au-dessus...</div>";
+  document.getElementById('r').innerHTML="<div class='box'>⏳ Je lis les matchs 1 - N - 2...</div>";
   let fd=new FormData();
   fd.append('file',file); fd.append('apikey',key); fd.append('language','eng');
   fd.append('isOverlayRequired','true'); fd.append('scale','true'); fd.append('OCREngine','2');
@@ -41,40 +44,48 @@ async function go(){
     let res=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});
     let data=await res.json();
     let lines=(data.ParsedResults?.[0]?.TextOverlay?.Lines||[]).map(l=>{
-      let txt=l.Words.map(w=>w.WordText).join(' ');
-      return {txt, top:l.MinTop, left:l.Words[0]?.Left||0};
+      return {txt:l.Words.map(w=>w.WordText).join(' '), top:l.MinTop};
     }).sort((a,b)=>a.top-b.top);
 
     let rows=[];
     lines.forEach((line, idx)=>{
       let cotes=(line.txt.match(/\d+[\,\.]\d{1,2}/g)||[]).map(x=>parseFloat(x.replace(',','.'))).filter(x=>x>=1.01&&x<=50);
-      if(cotes.length>0){
-        // Cherche le nom : 1 ou 2 lignes au-dessus, qui a des lettres et pas de cote
-        let nom="";
+      if(cotes.length>=3){
+        // Cherche la ligne du match : 1 ou 2 lignes au-dessus
+        let matchNom="";
         for(let j=idx-1; j>=Math.max(0, idx-3); j--){
-          let t=lines[j].txt.replace(/\d+[\,\.]\d{1,2}/g,'').replace(/[^A-Za-zÀ-ÿ .\-]/g,' ').trim();
-          // On enlève les mots parasites de Bet261
-          t=t.replace(/Dimanche|Lundi|Samedi|Vendredi|Jeudi|Mercredi|Mardi|Heure|BET|BET261|Football|Premier League/gi,'').trim();
-          if(t.length>=3 && /[A-Za-z]{3,}/.test(t)){ nom=t; break; }
+          let t=cleanNom(lines[j].txt);
+          if(t.length>=5 && t.includes(' ') ){ matchNom=t; break; }
         }
-        // Si pas de nom au-dessus, cherche sur la même ligne
-        if(!nom){
-          nom=line.txt.replace(/\d+[\,\.]\d{1,2}/g,'').replace(/[^A-Za-zÀ-ÿ .\-]/g,' ').trim();
+        // MatchNom = "Sunderland London Blues" ou "Sunderland - London Blues"
+        // On coupe en 2 : 1ère moitié = domicile, 2ème = extérieur
+        let equipeDom="Équipe 1", equipeExt="Équipe 2";
+        if(matchNom){
+          let parts=matchNom.split('-').map(s=>s.trim()).filter(Boolean);
+          if(parts.length>=2){ equipeDom=parts[0]; equipeExt=parts.slice(1).join(' '); }
+          else{
+            let mots=matchNom.split(' ').filter(Boolean);
+            let mid=Math.ceil(mots.length/2);
+            equipeDom=mots.slice(0,mid).join(' ');
+            equipeExt=mots.slice(mid).join(' ');
+          }
         }
-        cotes.forEach(c=> rows.push({cote:c, nom:nom}));
+        // 1 = Dom, 2 = Nul, 3 = Ext
+        rows.push({cote:cotes[0], nom:equipeDom+" gagne"});
+        rows.push({cote:cotes[1], nom:"NUL - "+equipeDom+" vs "+equipeExt});
+        rows.push({cote:cotes[2], nom:equipeExt+" gagne"});
       }
     });
 
     let seen=new Set(); let top=[];
     rows.sort((a,b)=>b.cote-a.cote).forEach(r=>{ if(!seen.has(r.cote)){ seen.add(r.cote); top.push(r); } });
     top=top.slice(0,3);
-    if(top.length==0){ document.getElementById('r').innerHTML="<div class='box'>❌ Rien trouvé.</div>"; return; }
+    if(top.length==0){ document.getElementById('r').innerHTML="<div class='box'>❌ Rien trouvé. Prends une capture plus large.</div>"; return; }
     let comb=top.reduce((a,b)=>a*b.cote,1);
-    let html="<div class='box'><b>🎯 BAMM V8.1 - AVEC NOM :</b><br><br>";
+    let html="<div class='box'><b>🎯 BAMM V9 - VRAI NOM :</b><br><br>";
     top.forEach((r,i)=>{
       let p=(100/r.cote);
-      let nomAffiche=r.nom ? r.nom.slice(0,30) : "Équipe ?";
-      html+=`${i+1}. <span class='team'>${nomAffiche}</span><br><span class='cote'>@ ${r.cote.toString().replace('.',',')}</span> - <span class='pct'>${p.toFixed(1).replace('.',',')}% de chance</span><br>🔥 RISQUÉ - Grosse cote<br><br>`;
+      html+=`${i+1}. <span class='team'>${r.nom.slice(0,40)}</span><br><span class='cote'>@ ${r.cote.toString().replace('.',',')}</span> - <span class='pct'>${p.toFixed(1).replace('.',',')}% de chance</span><br>🔥 RISQUÉ<br><br>`;
     });
     html+=`<b>💰 COMBINÉE : x${comb.toFixed(2)}</b><br>👉 ${(100/comb).toFixed(3).replace('.',',')}% pour les 3 ensemble<br>Mise 5000 = <b>${Math.round(5000*comb)} MGA</b></div>`;
     document.getElementById('r').innerHTML=html;
