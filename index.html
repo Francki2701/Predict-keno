@@ -3,89 +3,95 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ROBOT ROUE - BAMM</title>
+<title>V11 SCORE MATCH 2-0 - BAMM</title>
 <style>
-body{background:#111;color:#fff;font-family:Arial;text-align:center;padding:15px}
-h1{background:#ffcc00;color:#000;padding:15px;border-radius:12px;font-size:20px}
-.box{background:#222;border:2px solid #ffcc00;border-radius:12px;padding:15px;margin:10px 0;text-align:left;line-height:1.7}
-button{width:23%;padding:18px 0;margin:3px;border:0;border-radius:10px;font-weight:900;font-size:20px;color:#fff}
-.b2{background:#f1c40f;color:#000}.b4{background:#3498db}.b5{background:#2ecc71}.b10{background:#9b59b6}.b20{background:#e67e22}.b40{background:#e74c3c}
-.go{background:#00c853;width:100%;padding:20px;font-size:20px;margin-top:10px}
-.del{background:#555;width:100%;padding:12px;font-size:16px}
-.hist{font-size:18px;word-break:break-all}
-.big{font-size:26px;color:#ffcc00;font-weight:900}
+body{background:#000;color:#fff;font-family:Arial;text-align:center;padding:12px}
+h1{background:#ffcc00;color:#000;padding:14px;border-radius:12px;font-size:19px}
+input[type="file"]{display:none}
+label{display:block;background:#333;padding:18px;border-radius:12px;font-weight:900;font-size:17px;margin:12px 0}
+button{background:#00c853;color:#fff;border:0;width:100%;padding:18px;border-radius:12px;font-weight:900;font-size:19px}
+img{width:100%;border-radius:10px;margin:10px 0}
+.box{background:#111;border:2px solid #ffcc00;border-radius:12px;padding:14px;margin:10px 0;text-align:left;line-height:1.7}
+.bar{height:14px;background:#333;border-radius:7px;overflow:hidden;margin:6px 0}
+.fill{height:100%;background:#00e676}
+.g{color:#00e676;font-weight:900}.r{color:#ff5252;font-weight:900}
+.score{font-size:28px;color:#ffcc00;font-weight:900;text-align:center;background:#222;padding:10px;border-radius:10px;margin:8px 0}
+input.txt{display:block;width:100%;padding:12px;border-radius:8px;background:#fff;color:#000;border:2px solid #ffcc00;margin:10px 0;text-align:center;font-size:15px;font-weight:900}
 </style>
 </head>
 <body>
-<h1>🎡 ROBOT ROUE - BAMM</h1>
-<p>Tu cliques sur chaque résultat qui sort.<br>Le robot te dit quoi jouer.</p>
-
-<div class="box">
-<b>👆 Clique le dernier résultat :</b><br><br>
-<button class="b2" onclick="add(2)">2</button>
-<button class="b4" onclick="add(4)">4</button>
-<button class="b5" onclick="add(5)">5</button>
-<button class="b10" onclick="add(10)">10</button>
-<button class="b20" onclick="add(20)">20</button>
-<button class="b40" onclick="add(40)">40</button>
-<br><br>
-<b>Historique :</b> <span class="hist" id="hist">Aucun</span><br>
-<button class="del" onclick="effacer()">🗑️ Effacer tout</button>
-</div>
-
-<div class="box" id="r">
-<b>🎯 CONSEIL DU ROBOT :</b><br>
-Joue quelques tours pour voir l'analyse.
-</div>
-
+<h1>⚡ V11 SCORE MATCH - BAMM</h1>
+<p>Exemple : Newcastle 2 - 0 Burnley</p>
+<input class="txt" id="key" value="K8118713419532488957">
+<label for="f">📷 CHOISIR LA CAPTURE</label>
+<input type="file" id="f" accept="image/*" onchange="load(this)">
+<img id="img" style="display:none">
+<button onclick="go()">💥 BAMM - ANALYSER</button>
+<div id="r"></div>
 <script>
-let h = JSON.parse(localStorage.getItem('roue')||'[]');
-function add(n){ h.push(n); if(h.length>50) h.shift(); localStorage.setItem('roue', JSON.stringify(h)); afficher(); }
-function effacer(){ h=[]; localStorage.removeItem('roue'); afficher(); }
-function afficher(){
-  document.getElementById('hist').innerText = h.length? h.join(' - ') : 'Aucun';
-  if(h.length<3){ document.getElementById('r').innerHTML="<b>🎯 CONSEIL :</b><br>Joue encore "+(3-h.length)+" tours."; return; }
-  let count={2:0,4:0,5:0,10:0,20:0,40:0};
-  h.forEach(x=>count[x]++);
-  let total=h.length;
-  // Depuis combien de tours chaque chiffre n'est pas sorti ?
-  function depuis(val){ for(let i=h.length-1;i>=0;i--){ if(h[i]==val) return h.length-1-i; } return h.length; }
-  let conseil="";
-  let chaud=""; let froid="";
-  // Le plus chaud
-  let maxVal=2, maxC=-1; for(let k in count){ if(count[k]>maxC){ maxC=count[k]; maxVal=k; } }
-  // Le plus froid
-  let minVal=2, minC=999; for(let k in count){ if(count[k]<minC){ minC=count[k]; minVal=k; } }
-
-  // Stratégie SÛRE : toujours miser 2 et 4 car ils sortent le plus
-  let pct2 = ((count[2]/total)*100).toFixed(0);
-  let pct4 = ((count[4]/total)*100).toFixed(0);
-  let pct10 = ((count[10]/total)*100).toFixed(0);
-
-  conseil = `<b>📊 SUR ${total} DERNIERS TOURS :</b><br>
-  2 : ${count[2]} fois (${pct2}%) - absent depuis ${depuis(2)} tours<br>
-  4 : ${count[4]} fois (${pct4}%) - absent depuis ${depuis(4)} tours<br>
-  5 : ${count[5]} fois - absent depuis ${depuis(5)} tours<br>
-  10 : ${count[10]} fois (${pct10}%) - absent depuis ${depuis(10)} tours<br>
-  20 : ${count[20]} fois - absent depuis ${depuis(20)} tours<br>
-  40 : ${count[40]} fois - absent depuis ${depuis(40)} tours<br><br>`;
-
-  if(depuis(10)>=8){
-    conseil += `<span class="big">🔥 LE 10 EST CHAUD !</span><br>Ça fait ${depuis(10)} tours qu'il n'est pas sorti. Mets un petit 50 MGA sur 10.<br><br>`;
-  }
-  if(depuis(40)>=15){
-    conseil += `<span class="big">🔥 LE 40 EST TRÈS CHAUD !</span><br>Ça fait ${depuis(40)} tours ! Mets un petit 50 MGA sur 40.<br><br>`;
-  }
-  conseil += `<b>✅ STRATÉGIE SÛRE POUR CE TOUR :</b><br>
-  Mets <b>50 MGA sur 2</b> + <b>50 MGA sur 4</b><br>
-  = Tu gagnes presque 1 tour sur 2, tu ne perds pas tout.<br><br>
-  <b>⚠️ NE FAIS PAS :</b><br>
-  Ne mets pas tout sur 40. Le 40 c'est 1 fois sur 30 tours. Tu vas perdre.<br><br>
-  <i>Le robot ne prédit pas, il te dit juste ce qui est déjà sorti pour t'aider à ne pas miser bêtement.</i>`;
-
-  document.getElementById('r').innerHTML=conseil;
+let file=null;
+function load(i){ file=i.files[0]; let im=document.getElementById('img'); im.src=URL.createObjectURL(file); im.style.display='block'; }
+// Devine le score avec les cotes 1 - N - 2
+function devineScore(c1, cx, c2){
+  let p1=1/c1, px=1/cx, p2=1/c2;
+  let tot=p1+px+p2; p1/=tot; px/=tot; p2/=tot;
+  // Buts attendus : plus l'équipe est favorite, plus elle marque
+  // Total buts moyen = 2.5
+  let butsDom = Math.round((0.4 + p1*2.2) * 10)/10;
+  let butsExt = Math.round((0.4 + p2*2.2) * 10)/10;
+  // Si nul probable, on resserre
+  if(px>0.35){ butsDom=Math.max(1, Math.round(butsDom)); butsExt=butsDom; }
+  let sDom=Math.round(butsDom);
+  let sExt=Math.round(butsExt);
+  // On ne met jamais 0-0 si une équipe est très favorite
+  if(sDom==0 && sExt==0){ if(p1>p2) sDom=1; else sExt=1; }
+  // Limite à 4 buts max
+  sDom=Math.min(4,sDom); sExt=Math.min(4,sExt);
+  return {dom:sDom, ext:sExt, p1:Math.round(p1*100)};
 }
-afficher();
+async function go(){
+  let key=document.getElementById('key').value.trim();
+  if(!file){ alert("Choisis ta capture !"); return; }
+  document.getElementById('r').innerHTML="<div class='box'>⏳ Je devine les scores 2-0, 1-0...</div>";
+  let fd=new FormData(); fd.append('file',file); fd.append('apikey',key); fd.append('language','eng');
+  fd.append('isOverlayRequired','true'); fd.append('scale','true'); fd.append('OCREngine','2');
+  try{
+    let res=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});
+    let data=await res.json();
+    let lines=(data.ParsedResults?.[0]?.TextOverlay?.Lines||[]).map(l=>({txt:l.Words.map(w=>w.WordText).join(' '), top:l.MinTop})).sort((a,b)=>a.top-b.top);
+    let matchs=[];
+    lines.forEach((line,idx)=>{
+      let cotes=(line.txt.match(/\d+[\,\.]\d{1,2}/g)||[]).map(x=>parseFloat(x.replace(',','.'))).filter(x=>x>=1.01&&x<=50);
+      if(cotes.length>=3){
+        let matchNom="";
+        for(let j=idx-1;j>=Math.max(0,idx-3);j--){ let tt=lines[j].txt.replace(/\d+[\,\.]\d{1,2}/g,'').replace(/[^A-Za-zÀ-ÿ .\-]/g,' ').trim(); if(tt.length>=5){ matchNom=tt; break; } }
+        let dom="Equipe 1", ext="Equipe 2";
+        if(matchNom){ let p=matchNom.split('-').map(s=>s.trim()).filter(Boolean); if(p.length>=2){ dom=p[0]; ext=p.slice(1).join(' '); } else { let m=matchNom.split(' '); let mid=Math.ceil(m.length/2); dom=m.slice(0,mid).join(' '); ext=m.slice(mid).join(' '); } }
+        let s=devineScore(cotes[0],cotes[1],cotes[2]);
+        // Choix du robot : le plus probable
+        let choix = cotes[0]<cotes[2] ? dom+" gagne" : ext+" gagne";
+        let coteChoix = Math.min(cotes[0],cotes[2]);
+        matchs.push({dom,ext,c1:cotes[0],cx:cotes[1],c2:cotes[2],score:s,choix,coteChoix});
+      }
+    });
+    if(!matchs.length){ document.getElementById('r').innerHTML="<div class='box'>❌ Rien trouvé.</div>"; return; }
+    // On prend les 3 matchs où le score est le plus sûr (cote la plus petite)
+    matchs.sort((a,b)=>a.coteChoix-b.coteChoix);
+    let top=matchs.slice(0,3);
+    let comb=top.reduce((a,b)=>a*b.coteChoix,1);
+    let html="<div class='box'><b>🎯 BAMM V11 - SCORE DU MATCH :</b><br><br>";
+    top.forEach((m,i)=>{
+      let gagner=m.score.p1; if(m.coteChoix==m.c2) gagner=100-m.score.p1-25;
+      gagner=Math.max(35,Math.min(85,gagner));
+      html+=`✅ <b>${m.choix} @ ${m.coteChoix.toString().replace('.',',')}</b><br>`;
+      html+=`<div class='score'>${m.dom} ${m.score.dom} - ${m.score.ext} ${m.ext}</div>`;
+      html+=`<div class='bar'><div class='fill' style='width:${gagner}%'></div></div><span class='g'>🟢 ${gagner}% de gagner</span> - <span class='r'>🔴 ${100-gagner}% de perdre</span><br>`;
+      html+=`Cotes : 1=${m.c1} N=${m.cx} 2=${m.c2}<br><br>`;
+    });
+    html+=`<b>💰 COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 = <b>${Math.round(5000*comb)} MGA</b></div>`;
+    document.getElementById('r').innerHTML=html;
+  }catch(e){ document.getElementById('r').innerHTML="<div class='box'>❌ Erreur réseau.</div>"; }
+}
 </script>
 </body>
 </html>
