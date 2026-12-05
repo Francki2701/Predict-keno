@@ -1,97 +1,44 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>V11 SCORE MATCH 2-0 - BAMM</title>
+<title>VIRTUEL MADAGASCAR</title>
 <style>
-body{background:#000;color:#fff;font-family:Arial;text-align:center;padding:12px}
-h1{background:#ffcc00;color:#000;padding:14px;border-radius:12px;font-size:19px}
-input[type="file"]{display:none}
-label{display:block;background:#333;padding:18px;border-radius:12px;font-weight:900;font-size:17px;margin:12px 0}
-button{background:#00c853;color:#fff;border:0;width:100%;padding:18px;border-radius:12px;font-weight:900;font-size:19px}
-img{width:100%;border-radius:10px;margin:10px 0}
-.box{background:#111;border:2px solid #ffcc00;border-radius:12px;padding:14px;margin:10px 0;text-align:left;line-height:1.7}
-.bar{height:14px;background:#333;border-radius:7px;overflow:hidden;margin:6px 0}
-.fill{height:100%;background:#00e676}
-.g{color:#00e676;font-weight:900}.r{color:#ff5252;font-weight:900}
-.score{font-size:28px;color:#ffcc00;font-weight:900;text-align:center;background:#222;padding:10px;border-radius:10px;margin:8px 0}
-input.txt{display:block;width:100%;padding:12px;border-radius:8px;background:#fff;color:#000;border:2px solid #ffcc00;margin:10px 0;text-align:center;font-size:15px;font-weight:900}
+body{ background:#0a3d1e; font-family:Arial; text-align:center; color:white; margin:0; padding:15px; }
+.top{ background:#00b33c; padding:10px; font-weight:bold; font-size:18px; border-radius:10px; }
+.box{ background:white; color:black; border-radius:15px; padding:15px; margin-top:15px; }
+input{ width:70px; font-size:24px; text-align:center; padding:8px; border:2px solid #ddd; border-radius:10px; }
+button{ background:#ffd700; border:none; padding:15px; width:100%; font-size:20px; font-weight:bold; border-radius:10px; margin-top:15px; }
+#resultat{ font-size:40px; font-weight:bold; margin-top:15px; color:#0a3d1e; }
+.small{ font-size:12px; color:#555; margin-top:10px; }
 </style>
 </head>
 <body>
-<h1>⚡ V11 SCORE MATCH - BAMM</h1>
-<p>Exemple : Newcastle 2 - 0 Burnley</p>
-<input class="txt" id="key" value="K8118713419532488957">
-<label for="f">📷 CHOISIR LA CAPTURE</label>
-<input type="file" id="f" accept="image/*" onchange="load(this)">
-<img id="img" style="display:none">
-<button onclick="go()">💥 BAMM - ANALYSER</button>
-<div id="r"></div>
+
+<div class="top">VIRTUEL MADAGASCAR<br>SCORE EXACTE</div>
+
+<div class="box">
+  <div style="display:flex; justify-content:space-around; align-items:center;">
+    <div><b>Domicile</b><br><input id="dom" value="10"></div>
+    <div style="font-size:28px; font-weight:bold;">VS</div>
+    <div><b>Extérieur</b><br><input id="ext" value="10"></div>
+  </div>
+
+  <button onclick="generer()">SCORE EXACTE</button>
+
+  <div id="resultat">Score = ? - ?</div>
+  <div class="small">Démo pour s'amuser - Ne prédit pas le vrai score<br>Ne pas utiliser pour parier de l'argent réel</div>
+</div>
+
 <script>
-let file=null;
-function load(i){ file=i.files[0]; let im=document.getElementById('img'); im.src=URL.createObjectURL(file); im.style.display='block'; }
-// Devine le score avec les cotes 1 - N - 2
-function devineScore(c1, cx, c2){
-  let p1=1/c1, px=1/cx, p2=1/c2;
-  let tot=p1+px+p2; p1/=tot; px/=tot; p2/=tot;
-  // Buts attendus : plus l'équipe est favorite, plus elle marque
-  // Total buts moyen = 2.5
-  let butsDom = Math.round((0.4 + p1*2.2) * 10)/10;
-  let butsExt = Math.round((0.4 + p2*2.2) * 10)/10;
-  // Si nul probable, on resserre
-  if(px>0.35){ butsDom=Math.max(1, Math.round(butsDom)); butsExt=butsDom; }
-  let sDom=Math.round(butsDom);
-  let sExt=Math.round(butsExt);
-  // On ne met jamais 0-0 si une équipe est très favorite
-  if(sDom==0 && sExt==0){ if(p1>p2) sDom=1; else sExt=1; }
-  // Limite à 4 buts max
-  sDom=Math.min(4,sDom); sExt=Math.min(4,sExt);
-  return {dom:sDom, ext:sExt, p1:Math.round(p1*100)};
-}
-async function go(){
-  let key=document.getElementById('key').value.trim();
-  if(!file){ alert("Choisis ta capture !"); return; }
-  document.getElementById('r').innerHTML="<div class='box'>⏳ Je devine les scores 2-0, 1-0...</div>";
-  let fd=new FormData(); fd.append('file',file); fd.append('apikey',key); fd.append('language','eng');
-  fd.append('isOverlayRequired','true'); fd.append('scale','true'); fd.append('OCREngine','2');
-  try{
-    let res=await fetch('https://api.ocr.space/parse/image',{method:'POST',body:fd});
-    let data=await res.json();
-    let lines=(data.ParsedResults?.[0]?.TextOverlay?.Lines||[]).map(l=>({txt:l.Words.map(w=>w.WordText).join(' '), top:l.MinTop})).sort((a,b)=>a.top-b.top);
-    let matchs=[];
-    lines.forEach((line,idx)=>{
-      let cotes=(line.txt.match(/\d+[\,\.]\d{1,2}/g)||[]).map(x=>parseFloat(x.replace(',','.'))).filter(x=>x>=1.01&&x<=50);
-      if(cotes.length>=3){
-        let matchNom="";
-        for(let j=idx-1;j>=Math.max(0,idx-3);j--){ let tt=lines[j].txt.replace(/\d+[\,\.]\d{1,2}/g,'').replace(/[^A-Za-zÀ-ÿ .\-]/g,' ').trim(); if(tt.length>=5){ matchNom=tt; break; } }
-        let dom="Equipe 1", ext="Equipe 2";
-        if(matchNom){ let p=matchNom.split('-').map(s=>s.trim()).filter(Boolean); if(p.length>=2){ dom=p[0]; ext=p.slice(1).join(' '); } else { let m=matchNom.split(' '); let mid=Math.ceil(m.length/2); dom=m.slice(0,mid).join(' '); ext=m.slice(mid).join(' '); } }
-        let s=devineScore(cotes[0],cotes[1],cotes[2]);
-        // Choix du robot : le plus probable
-        let choix = cotes[0]<cotes[2] ? dom+" gagne" : ext+" gagne";
-        let coteChoix = Math.min(cotes[0],cotes[2]);
-        matchs.push({dom,ext,c1:cotes[0],cx:cotes[1],c2:cotes[2],score:s,choix,coteChoix});
-      }
-    });
-    if(!matchs.length){ document.getElementById('r').innerHTML="<div class='box'>❌ Rien trouvé.</div>"; return; }
-    // On prend les 3 matchs où le score est le plus sûr (cote la plus petite)
-    matchs.sort((a,b)=>a.coteChoix-b.coteChoix);
-    let top=matchs.slice(0,3);
-    let comb=top.reduce((a,b)=>a*b.coteChoix,1);
-    let html="<div class='box'><b>🎯 BAMM V11 - SCORE DU MATCH :</b><br><br>";
-    top.forEach((m,i)=>{
-      let gagner=m.score.p1; if(m.coteChoix==m.c2) gagner=100-m.score.p1-25;
-      gagner=Math.max(35,Math.min(85,gagner));
-      html+=`✅ <b>${m.choix} @ ${m.coteChoix.toString().replace('.',',')}</b><br>`;
-      html+=`<div class='score'>${m.dom} ${m.score.dom} - ${m.score.ext} ${m.ext}</div>`;
-      html+=`<div class='bar'><div class='fill' style='width:${gagner}%'></div></div><span class='g'>🟢 ${gagner}% de gagner</span> - <span class='r'>🔴 ${100-gagner}% de perdre</span><br>`;
-      html+=`Cotes : 1=${m.c1} N=${m.cx} 2=${m.c2}<br><br>`;
-    });
-    html+=`<b>💰 COMBINÉE : x${comb.toFixed(2)}</b><br>Mise 5000 = <b>${Math.round(5000*comb)} MGA</b></div>`;
-    document.getElementById('r').innerHTML=html;
-  }catch(e){ document.getElementById('r').innerHTML="<div class='box'>❌ Erreur réseau.</div>"; }
+function generer(){
+  // Tire un score au hasard, comme le robot sur ta photo
+  let a = Math.floor(Math.random() * 4); // 0 à 3
+  let b = Math.floor(Math.random() * 3); // 0 à 2
+  document.getElementById("resultat").innerHTML = "Score = " + a + " - " + b;
 }
 </script>
+
 </body>
 </html>
